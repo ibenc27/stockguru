@@ -1,60 +1,77 @@
-"""Fetch -> analyze -> store. Run daily after US market close.
+"""Scan -> analyze -> store. Run daily after US market close.
 
-    python update.py          # real data via yfinance (run on your own machine)
-    python update.py --demo   # fictional demo data, no network needed
-    python update.py --news   # also fetch news + AI pros/cons (needs GEMINI_API_KEY or ANTHROPIC_API_KEY)
+    python update.py           # scan S&P 500 (real data via yfinance)
+    python update.py --small   # quick run on data/universe.txt (40 stocks)
+    python update.py --news    # also fetch news + AI pros/cons (GEMINI_API_KEY or ANTHROPIC_API_KEY)
+    python update.py --demo    # fictional demo data, no network
 """
+import datetime as dt
 import json
-import os
 import sys
-import time
 
 from app import db
 from app.analysis import analyze
-from app.data import ROOT, fetch_one, load_demo, load_universe
+from app.data import ROOT, fetch_hist_pes, fetch_info, load_demo
 from app.guru import assess, check_key, get_client
 from app.news import fetch_news
+from app.pipeline import enough, run_scan, select_for_news
+from app.universe import get_universe
 
-NEWS_VERDICTS = {"น่าสนใจ", "ราคาใกล้เคียงมูลค่า"}  # limit AI cost to relevant names
+META_PATH = ROOT / "data" / "meta.json"
+
+
+def write_meta(**kw):
+    META_PATH.write_text(json.dumps(kw, ensure_ascii=False))
+
+
+def run_demo():
+    demo_news = json.loads((ROOT / "data" / "demo_news.json").read_text())
+    db.clear()
+    n = 0
+    for raw in load_demo():
+        result = analyze(raw)
+        result.update(demo_news.get(result["ticker"], {}))
+        db.save(result)
+        n += 1
+    write_meta(universe="ข้อมูลสมมติ", scanned=n, ok=n, shortlist=n)
+    print(f"done: {n} demo stocks saved")
 
 
 def main():
-    demo = "--demo" in sys.argv
-    with_news = "--news" in sys.argv
+    if "--demo" in sys.argv:
+        return run_demo()
+
     client = None
-    if with_news and not demo:
+    if "--news" in sys.argv:
         err = check_key()
         if err:
             sys.exit(err)
         client = get_client()
-    demo_news = json.loads((ROOT / "data" / "demo_news.json").read_text()) if demo else {}
-    if demo:
-        db.clear()
-        raws = load_demo()
-    else:
-        raws = None
-    items = raws if demo else load_universe()
-    ok = 0
-    for item in items:
-        try:
-            raw = item if demo else fetch_one(item)
-            result = analyze(raw)
-            if demo and result["ticker"] in demo_news:
-                result.update(demo_news[result["ticker"]])
-            elif with_news and result["verdict"] in NEWS_VERDICTS:
-                try:
-                    news = fetch_news(result["ticker"])
-                    result["news"] = news
-                    result["guru"] = assess(result, news, client) if news else None
-                except Exception as e:  # keep the valuation even if news/AI fails
-                    print("news skipped", result["ticker"], "->", e)
-            db.save(result)
-            ok += 1
-            if not demo:
-                time.sleep(0.5)  # be polite to the free API
-        except Exception as e:
-            print("skip", item if not demo else item.get("ticker"), "->", e)
-    print(f"done: {ok}/{len(items)} saved")
+
+    symbols, label = get_universe(small="--small" in sys.argv)
+    print(f"สแกน {len(symbols)} ตัว ({label})")
+    stats = run_scan(symbols, fetch_info, fetch_hist_pes, pause=0.3)
+    print(f"ด่าน 1: ดึงได้ {stats['ok']}/{stats['scanned']} ตัว, ผ่านเข้าด่าน 2: {stats['shortlist']} ตัว")
+
+    if not enough(stats["ok"], stats["scanned"]):
+        sys.exit(f"ดึงข้อมูลได้น้อยเกินไป ({stats['ok']}/{stats['scanned']}) ไม่เผยแพร่ผลรอบนี้")
+
+    results = stats["results"]
+    if client:
+        for a in select_for_news(results):
+            try:
+                news = fetch_news(a["ticker"])
+                a["news"] = news
+                a["guru"] = assess(a, news, client) if news else None
+            except Exception as e:  # keep the valuation even if news/AI fails
+                print("news skipped", a["ticker"], "->", e)
+
+    db.clear()
+    for a in results:
+        db.save(a)
+    write_meta(universe=label, scanned=stats["scanned"], ok=stats["ok"], shortlist=stats["shortlist"],
+               updated=dt.datetime.now().isoformat(timespec="minutes"))
+    print(f"done: {len(results)} saved")
 
 
 if __name__ == "__main__":

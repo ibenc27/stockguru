@@ -38,6 +38,7 @@ h4{margin:12px 0 4px;font-size:13px;color:var(--mut)}
 .n{font-size:11px;color:var(--mut);margin-left:4px}
 .news{font-size:13px}.news a{color:var(--tx)}
 .row2{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+#q{display:none;width:100%;margin-top:8px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--tx);font:inherit}
 footer{color:var(--mut);font-size:12px;text-align:center;padding:0 16px 24px}
 </style>
 </head>
@@ -49,6 +50,7 @@ footer{color:var(--mut);font-size:12px;text-align:center;padding:0 16px 24px}
     <button class="tab on" data-t="ops">โอกาสวันนี้</button>
     <button class="tab" data-t="all">ทุกตัว</button>
   </div>
+  <input id="q" type="search" placeholder="ค้นหาชื่อหรือสัญลักษณ์หุ้น" autocomplete="off">
 </header>
 <main id="list"></main>
 <footer>ตัวเลขเป็นการประมาณจากข้อมูลย้อนหลัง ไม่ใช่คำแนะนำซื้อขาย โปรดศึกษาเพิ่มเติมก่อนลงทุน</footer>
@@ -111,12 +113,19 @@ async function load(){
   try{
     const res = await fetch(tab==="ops"?"/api/opportunities":"/api/stocks");
     const j = await res.json();
-    const items=j.items||[];
-    $("#sub").textContent = tab==="ops" ? `พบ ${j.count} จาก ${j.total} ตัวที่ติดตาม` : `ทั้งหมด ${items.length} ตัว`;
+    let items=j.items||[];
+    const q=($("#q").value||"").trim().toLowerCase();
+    if(tab==="all"&&q) items=items.filter(r=>(r.ticker+" "+(r.name||"")).toLowerCase().includes(q));
+    const M=window.META;
+    $("#sub").textContent = tab==="ops"
+      ? (M ? `พบ ${j.count} ตัวที่เข้าเงื่อนไข จากที่สแกน ${M.ok} ตัว (${M.universe})` : `พบ ${j.count} จาก ${j.total} ตัวที่ติดตาม`)
+      : `ทั้งหมด ${items.length} ตัว`;
+    $("#q").style.display = tab==="all" ? "block" : "none";
     $("#list").innerHTML = items.length ? items.map(card).join("") :
-      `<div class="empty">${tab==="ops"?"ตอนนี้ยังไม่มีตัวไหนเข้าเกณฑ์":"ยังไม่มีข้อมูล รัน update.py ก่อน"}</div>`;
+      `<div class="empty">${tab==="ops"?"ตอนนี้ยังไม่มีตัวไหนเข้าเงื่อนไข ดูแท็บ \"ทุกตัว\" เพื่อเทียบได้":"ไม่พบหุ้นที่ตรงกับคำค้น หรือยังไม่มีข้อมูล"}</div>`;
   }catch(e){ $("#list").innerHTML='<div class="empty">โหลดข้อมูลไม่สำเร็จ</div>'; }
 }
+$("#q").addEventListener("input",()=>load());
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{
   document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on"));
   b.classList.add("on"); tab=b.dataset.t; load();

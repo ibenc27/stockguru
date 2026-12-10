@@ -27,13 +27,15 @@ html = html.replace('<link rel="icon" href="/icon.svg">', '<link rel="icon" href
 html = html.replace('navigator.serviceWorker.register("/sw.js")', 'navigator.serviceWorker.register("sw.js")')
 
 # replace the API fetch with embedded data
-old = html[html.index('    const res = await fetch('):html.index('    const items=j.items||[];')]
+old = html[html.index('    const res = await fetch('):html.index('    let items=j.items||[];')]
 new = '''    const ALL = DATA.slice();
     const ops = ALL.filter(r=>r.verdict==="น่าสนใจ");
     const j = tab==="ops" ? {count:ops.length,total:ALL.length,items:ops} : {items:ALL};
 '''
 html = html.replace(old, new)
-html = html.replace('<script>\nconst $', '<script>\nconst DATA = ' + json.dumps(rows, ensure_ascii=False) + ';\nconst $', 1)
+meta_path = root / "data" / "meta.json"
+meta = json.loads(meta_path.read_text()) if meta_path.exists() else None
+html = html.replace('<script>\nconst $', '<script>\nwindow.META = ' + json.dumps(meta, ensure_ascii=False) + ';\nconst DATA = ' + json.dumps(rows, ensure_ascii=False) + ';\nconst $', 1)
 
 now = dt.datetime.now(dt.timezone(dt.timedelta(hours=7))).strftime("%Y-%m-%d %H:%M")
 if demo:

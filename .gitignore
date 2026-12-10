@@ -2,3 +2,4 @@ data/stocks.db
 site/
 __pycache__/
 *.pyc
+data/meta.json
