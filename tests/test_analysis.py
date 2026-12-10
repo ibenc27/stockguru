@@ -71,6 +71,20 @@ def test_wide_spread_is_flagged_never_opportunity():
         an.fair_value_range = orig
 
 
+def test_equivalent_shares_matches_price_units():
+    from app.data import equivalent_shares
+    # Berkshire-like: market cap is total company value in Class-B-equivalent terms
+    sh = equivalent_shares({"marketCap": 1.2e12, "sharesOutstanding": 1.45e6}, 569.0)
+    assert 2.0e9 < sh < 2.2e9                       # NOT the Class A count
+    assert equivalent_shares({"sharesOutstanding": 5e8}, 100) == 5e8   # fallback
+    assert equivalent_shares({"marketCap": 1e9}, None) is None
+
+
+def test_pe_reversion_ignores_unit_mismatched_history():
+    # per-class EPS vs price gives absurd P/Es like 0.01: must not be used
+    assert pe_reversion(30, [0.01, 0.012, 0.015, 0.02]) is None
+
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"):

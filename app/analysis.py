@@ -48,6 +48,8 @@ def analyze(raw):
         "fair_value": fv,
         "margin_of_safety": mos,
         "quality_score": score,
+        "inputs": {"eps": raw.get("eps"), "bvps": raw.get("bvps"), "fcf": raw.get("fcf"),
+                   "shares": raw.get("shares")},
         "good": good,
         "bad": bad,
         "methods_above_price": agree,

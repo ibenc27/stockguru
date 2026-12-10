@@ -68,6 +68,8 @@ function bar(r){
   <div class="lbl"><span>มูลค่า ${money(f.low)}–${money(f.high)}</span><span>ราคา ${money(r.price)}</span></div>`;
 }
 
+const num=v=>v==null?"-":Number(v).toLocaleString("en-US",{maximumFractionDigits:2});
+const big=v=>v==null?"-":Math.abs(v)>=1e9?(v/1e9).toFixed(2)+"B":Math.abs(v)>=1e6?(v/1e6).toFixed(2)+"M":num(v);
 function safeUrl(u){return /^https?:\/\//.test(u||"")?u:""}
 const sentCls=v=>v==="บวก"?"ok":v==="ลบ"?"bad":"warn";
 const riskCls=v=>v==="สูง"?"bad":v==="ต่ำ"?"ok":"warn";
@@ -97,6 +99,7 @@ function card(r){
     <div class="detail">
       <p>${esc(r.summary)}</p>
       ${methods?`<b>วิธีประเมิน</b><ul>${methods}</ul>`:""}
+      ${r.inputs?`<div class="nm">ตัวเลขที่ใช้: กำไร/หุ้น ${num(r.inputs.eps)} · มูลค่าตามบัญชี/หุ้น ${num(r.inputs.bvps)} · FCF ${big(r.inputs.fcf)} · จำนวนหุ้น ${big(r.inputs.shares)}</div>`:""}
       ${r.good.length?`<b class="ok">จุดแข็ง</b><ul>${r.good.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
       ${r.bad.length?`<b class="bad">ข้อควรระวัง</b><ul>${r.bad.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
       ${guruBlock(r)}

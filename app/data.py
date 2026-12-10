@@ -24,6 +24,19 @@ def _g(info, *keys):
     return None
 
 
+def equivalent_shares(info, price):
+    """Share count in the same units as the quoted price.
+
+    Multi-class companies (BRK-A/B, GOOG/GOOGL) report per-class share counts that
+    do not match total company figures. Market cap / price is always consistent
+    with the price we compare against (e.g. Class B for BRK-B).
+    """
+    mc = info.get("marketCap")
+    if mc and price and price > 0:
+        return mc / price
+    return info.get("sharesOutstanding")
+
+
 def fetch_one(sym):
     """Fetch one ticker via yfinance and return a normalized raw dict."""
     import pandas as pd
@@ -56,7 +69,7 @@ def fetch_one(sym):
         "eps": _g(info, "trailingEps"),
         "bvps": info.get("bookValue"),
         "fcf": info.get("freeCashflow"),
-        "shares": info.get("sharesOutstanding"),
+        "shares": equivalent_shares(info, price),
         "growth": info.get("revenueGrowth"),
         "roe": info.get("returnOnEquity"),
         "net_margin": info.get("profitMargins"),

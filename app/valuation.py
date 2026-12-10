@@ -11,7 +11,7 @@ def pe_reversion(eps, hist_pes):
     """EPS x median of the company's own historical P/E (needs >= 3 years)."""
     if not eps or eps <= 0:
         return None
-    pes = [p for p in (hist_pes or []) if p and 0 < p < 80]
+    pes = [p for p in (hist_pes or []) if p and 3 < p < 80]  # <3 usually = unit mismatch
     if len(pes) < 3:
         return None
     return eps * statistics.median(pes)
