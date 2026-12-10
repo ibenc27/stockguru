@@ -1,0 +1,5 @@
+yfinance>=0.2.40
+fastapi>=0.110
+uvicorn>=0.29
+pandas>=2.0
+# ตัวเลือก: pip install anthropic  (เฉพาะถ้าใช้ GURU_PROVIDER=claude)

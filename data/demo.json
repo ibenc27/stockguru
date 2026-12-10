@@ -1,0 +1,172 @@
+[
+ {
+  "ticker": "DEMO1",
+  "name": "บริษัทตัวอย่าง 1 (ข้อมูลสมมติ)",
+  "sector": "Technology",
+  "price": 66,
+  "eps": 6.2,
+  "bvps": 24,
+  "fcf": 9500000000.0,
+  "shares": 2000000000.0,
+  "growth": 0.11,
+  "roe": 0.24,
+  "net_margin": 0.22,
+  "debt_to_equity": 0.35,
+  "hist_pes": [
+   19,
+   22,
+   24,
+   21,
+   26
+  ],
+  "data_date": "DEMO"
+ },
+ {
+  "ticker": "DEMO2",
+  "name": "บริษัทตัวอย่าง 2 (ข้อมูลสมมติ)",
+  "sector": "Consumer",
+  "price": 58,
+  "eps": 4.1,
+  "bvps": 18,
+  "fcf": 3200000000.0,
+  "shares": 1400000000.0,
+  "growth": 0.06,
+  "roe": 0.19,
+  "net_margin": 0.13,
+  "debt_to_equity": 0.7,
+  "hist_pes": [
+   17,
+   18,
+   16,
+   19,
+   18
+  ],
+  "data_date": "DEMO"
+ },
+ {
+  "ticker": "DEMO3",
+  "name": "บริษัทตัวอย่าง 3 (ข้อมูลสมมติ)",
+  "sector": "Healthcare",
+  "price": 140,
+  "eps": 5.0,
+  "bvps": 30,
+  "fcf": 4000000000.0,
+  "shares": 1000000000.0,
+  "growth": 0.08,
+  "roe": 0.17,
+  "net_margin": 0.15,
+  "debt_to_equity": 0.55,
+  "hist_pes": [
+   20,
+   21,
+   22,
+   19,
+   23
+  ],
+  "data_date": "DEMO"
+ },
+ {
+  "ticker": "DEMO4",
+  "name": "บริษัทตัวอย่าง 4 (ข้อมูลสมมติ)",
+  "sector": "Technology",
+  "price": 310,
+  "eps": 7.5,
+  "bvps": 40,
+  "fcf": 6000000000.0,
+  "shares": 1100000000.0,
+  "growth": 0.15,
+  "roe": 0.3,
+  "net_margin": 0.28,
+  "debt_to_equity": 0.2,
+  "hist_pes": [
+   28,
+   30,
+   35,
+   32,
+   29
+  ],
+  "data_date": "DEMO"
+ },
+ {
+  "ticker": "DEMO5",
+  "name": "บริษัทตัวอย่าง 5 (ข้อมูลสมมติ)",
+  "sector": "Energy",
+  "price": 70,
+  "eps": 6.0,
+  "bvps": 50,
+  "fcf": 2000000000.0,
+  "shares": 800000000.0,
+  "growth": -0.04,
+  "roe": 0.06,
+  "net_margin": 0.04,
+  "debt_to_equity": 1.4,
+  "hist_pes": [
+   9,
+   11,
+   8,
+   12,
+   10
+  ],
+  "data_date": "DEMO"
+ },
+ {
+  "ticker": "DEMO6",
+  "name": "บริษัทตัวอย่าง 6 (ข้อมูลสมมติ)",
+  "sector": "Financials",
+  "price": 45,
+  "eps": 5.2,
+  "bvps": 42,
+  "fcf": null,
+  "shares": 1600000000.0,
+  "growth": 0.05,
+  "roe": 0.12,
+  "net_margin": 0.25,
+  "debt_to_equity": 2.8,
+  "hist_pes": [
+   10,
+   11,
+   12,
+   10,
+   11
+  ],
+  "data_date": "DEMO"
+ },
+ {
+  "ticker": "DEMO7",
+  "name": "บริษัทตัวอย่าง 7 (ข้อมูลสมมติ)",
+  "sector": "Consumer",
+  "price": 31,
+  "eps": -0.8,
+  "bvps": 6,
+  "fcf": -500000000.0,
+  "shares": 500000000.0,
+  "growth": 0.12,
+  "roe": -0.1,
+  "net_margin": -0.07,
+  "debt_to_equity": 0.9,
+  "hist_pes": [],
+  "data_date": "DEMO"
+ },
+ {
+  "ticker": "DEMO8",
+  "name": "บริษัทตัวอย่าง 8 (ข้อมูลสมมติ)",
+  "sector": "Industrials",
+  "price": 90,
+  "eps": 8.0,
+  "bvps": 55,
+  "fcf": 5500000000.0,
+  "shares": 900000000.0,
+  "growth": 0.09,
+  "roe": 0.16,
+  "net_margin": 0.12,
+  "debt_to_equity": 0.45,
+  "hist_pes": [
+   14,
+   15,
+   16,
+   15,
+   17
+  ],
+  "data_date": "DEMO"
+ }
+]

@@ -1,0 +1,4 @@
+data/stocks.db
+site/
+__pycache__/
+*.pyc

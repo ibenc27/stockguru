@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1419">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg">
+<title>StockGuru - โอกาสหุ้นสหรัฐ</title>
+<style>
+:root{--bg:#0f1419;--card:#1a2129;--line:#2a343e;--tx:#e8edf2;--mut:#8b98a5;--ok:#3ecf8e;--warn:#f0b429;--bad:#ef6b6b}
+@media (prefers-color-scheme:light){:root{--bg:#f4f6f8;--card:#fff;--line:#dde3e9;--tx:#16202a;--mut:#5b6b7a;--ok:#0f9d63;--warn:#b7791f;--bad:#d64545}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Noto Sans Thai",sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header{padding:16px 16px 8px;position:sticky;top:0;background:var(--bg);z-index:2}
+h1{font-size:20px;margin:0}
+.sub{color:var(--mut);font-size:13px}
+.tabs{display:flex;gap:8px;margin-top:10px}
+.tab{flex:1;padding:8px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--mut);font:inherit}
+.tab.on{background:var(--card);color:var(--tx);border-color:var(--ok)}
+main{padding:8px 16px 32px;display:grid;gap:12px;max-width:640px;margin:auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.tk{font-weight:700;font-size:17px}.nm{color:var(--mut);font-size:12px}
+.pill{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.pill.ok{color:var(--ok);border-color:var(--ok)}.pill.bad{color:var(--bad);border-color:var(--bad)}.pill.warn{color:var(--warn);border-color:var(--warn)}
+.bar{position:relative;height:8px;background:var(--line);border-radius:4px;margin:18px 0 6px}
+.rng{position:absolute;top:0;height:8px;background:var(--ok);opacity:.45;border-radius:4px}
+.dot{position:absolute;top:-4px;width:4px;height:16px;background:var(--tx);border-radius:2px}
+.lbl{display:flex;justify-content:space-between;color:var(--mut);font-size:12px}
+.big{font-size:22px;font-weight:700}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.detail{display:none;margin-top:10px;border-top:1px solid var(--line);padding-top:10px;font-size:14px}
+.card.open .detail{display:block}
+ul{margin:4px 0 8px;padding-left:18px}
+.empty{color:var(--mut);text-align:center;padding:32px 8px}
+h4{margin:12px 0 4px;font-size:13px;color:var(--mut)}
+.n{font-size:11px;color:var(--mut);margin-left:4px}
+.news{font-size:13px}.news a{color:var(--tx)}
+.row2{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+footer{color:var(--mut);font-size:12px;text-align:center;padding:0 16px 24px}
+</style>
+</head>
+<body>
+<header>
+  <h1>StockGuru</h1>
+  <div class="sub" id="sub">กำลังโหลด...</div>
+  <div class="tabs">
+    <button class="tab on" data-t="ops">โอกาสวันนี้</button>
+    <button class="tab" data-t="all">ทุกตัว</button>
+  </div>
+</header>
+<main id="list"></main>
+<footer>ตัวเลขเป็นการประมาณจากข้อมูลย้อนหลัง ไม่ใช่คำแนะนำซื้อขาย โปรดศึกษาเพิ่มเติมก่อนลงทุน</footer>
+<script>
+const $ = s => document.querySelector(s);
+let tab = "ops";
+const money = n => "$" + Number(n).toLocaleString("en-US",{maximumFractionDigits:2});
+const pillCls = v => v==="น่าสนใจ" ? "ok" : (v==="แพงกว่ามูลค่า"||v==="คุณภาพไม่ถึงเกณฑ์") ? "bad" : "warn";
+
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+function bar(r){
+  const f=r.fair_value; if(!f||!r.price) return "";
+  const lo=Math.min(f.low,r.price)*0.9, hi=Math.max(f.high,r.price)*1.1, span=hi-lo;
+  const p=v=>((v-lo)/span*100).toFixed(1);
+  return `<div class="bar"><div class="rng" style="left:${p(f.low)}%;width:${p(f.high)-p(f.low)}%"></div><div class="dot" style="left:${p(r.price)}%"></div></div>
+  <div class="lbl"><span>มูลค่า ${money(f.low)}–${money(f.high)}</span><span>ราคา ${money(r.price)}</span></div>`;
+}
+
+function safeUrl(u){return /^https?:\/\//.test(u||"")?u:""}
+const sentCls=v=>v==="บวก"?"ok":v==="ลบ"?"bad":"warn";
+const riskCls=v=>v==="สูง"?"bad":v==="ต่ำ"?"ok":"warn";
+function items(list){return (list||[]).map(x=>`<li>${esc(x.t)}${x.n?`<span class="n">[ข่าว ${x.n}]</span>`:""}</li>`).join("")}
+function guruBlock(r){
+  const g=r.guru, nw=r.news||[];
+  if(!g&&!nw.length) return "";
+  const heads=nw.map((n,i)=>{const u=safeUrl(n.url);
+    const t=esc(n.title);return `<li>[${i+1}] ${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:t} <span class="n">${esc(n.source||"")} ${esc(n.date||"")}</span></li>`}).join("");
+  return `<h4>มุมมองกูรูจากข่าวล่าสุด</h4>
+  ${g?`<div class="row2"><span class="pill ${sentCls(g.sentiment)}">ข่าว${esc(g.sentiment)}</span><span class="pill ${riskCls(g.risk)}">ความเสี่ยง${esc(g.risk)}</span></div>
+  <p>${esc(g.one_liner)}</p>
+  ${g.pros.length?`<b class="ok">ข้อดี</b><ul>${items(g.pros)}</ul>`:""}
+  ${g.cons.length?`<b class="bad">ข้อเสีย</b><ul>${items(g.cons)}</ul>`:""}`:""}
+  ${heads?`<h4>ข่าวที่ใช้ประกอบ</h4><ul class="news">${heads}</ul>`:""}
+  <div class="nm">AI สรุปจากพาดหัวข่าวเท่านั้น อาจพลาดหรือตีความผิดได้</div>`;
+}
+function card(r){
+  const mos=r.margin_of_safety, m=mos==null?"-":(mos>=0?"+":"")+(mos*100).toFixed(0)+"%";
+  const methods=r.fair_value?Object.entries(r.fair_value.methods).map(([k,v])=>`<li>${esc(k)}: ${money(v)}</li>`).join(""):"";
+  return `<div class="card" onclick="this.classList.toggle('open')">
+    <div class="row"><div><div class="tk">${esc(r.ticker)}</div><div class="nm">${esc(r.name)}</div></div>
+      <span><span class="pill ${pillCls(r.verdict)}">${esc(r.verdict)}</span>${r.guru&&r.guru.risk==="สูง"?` <span class="pill bad">ข่าวเสี่ยงสูง</span>`:""}</span></div>
+    <div class="row" style="margin-top:8px"><div><span class="big ${mos>=0?'ok':'bad'}">${m}</span> <span class="nm">ส่วนต่างจากมูลค่ากลาง</span></div>
+      <div class="nm">คุณภาพ ${r.quality_score}/100</div></div>
+    ${bar(r)}
+    <div class="detail">
+      <p>${esc(r.summary)}</p>
+      ${methods?`<b>วิธีประเมิน</b><ul>${methods}</ul>`:""}
+      ${r.good.length?`<b class="ok">จุดแข็ง</b><ul>${r.good.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+      ${r.bad.length?`<b class="bad">ข้อควรระวัง</b><ul>${r.bad.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}
+      ${guruBlock(r)}
+      <div class="nm" style="margin-top:8px">ข้อมูล ณ ${esc(r.data_date)}</div>
+    </div></div>`;
+}
+
+async function load(){
+  try{
+    const res = await fetch(tab==="ops"?"/api/opportunities":"/api/stocks");
+    const j = await res.json();
+    const items=j.items||[];
+    $("#sub").textContent = tab==="ops" ? `พบ ${j.count} จาก ${j.total} ตัวที่ติดตาม` : `ทั้งหมด ${items.length} ตัว`;
+    $("#list").innerHTML = items.length ? items.map(card).join("") :
+      `<div class="empty">${tab==="ops"?"ตอนนี้ยังไม่มีตัวไหนเข้าเกณฑ์":"ยังไม่มีข้อมูล รัน update.py ก่อน"}</div>`;
+  }catch(e){ $("#list").innerHTML='<div class="empty">โหลดข้อมูลไม่สำเร็จ</div>'; }
+}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on"); tab=b.dataset.t; load();
+});
+load();
+if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
+</script>
+</body>
+</html>
