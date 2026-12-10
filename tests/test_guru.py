@@ -2,8 +2,8 @@ import json
 from app.guru import build_prompt, parse, assess, SYSTEM
 from app.news import normalize_news
 
-RESULT = {"ticker": "XYZ", "price": 100, "fair_value": {"low": 90, "mid": 130, "high": 150},
-          "margin_of_safety": 0.23, "quality_score": 80, "good": ["ROE สูง"], "bad": []}
+RESULT = {"ticker": "XYZ", "price": 100, "ema89": 110, "ema200": 98, "low52": 80, "high52": 150,
+          "from_high": -0.33, "reached": ["EMA89"]}
 
 
 class FakeClient:

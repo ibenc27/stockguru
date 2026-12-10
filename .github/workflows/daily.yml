@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "30 22 * * 1-5"   # ทุกวันจันทร์-ศุกร์ 22:30 UTC = 05:30 น. เวลาไทย (หลังตลาดสหรัฐปิด)
   workflow_dispatch:          # กดรันเองจากหน้า Actions ในมือถือได้
+    inputs:
+      tickers:
+        description: "หุ้นที่ต้องการเพิ่ม คั่นด้วยจุลภาค เช่น AVGO,TSLA (ไม่ใส่ก็ได้)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -30,6 +35,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GURU_PROVIDER: gemini
+          EXTRA_TICKERS: ${{ github.event.inputs.tickers }}
         run: |
           if [ -n "$GEMINI_API_KEY" ]; then
             python update.py --news
