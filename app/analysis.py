@@ -5,6 +5,7 @@ from .scoring import quality_score
 
 MIN_QUALITY = 60
 MIN_MARGIN_OF_SAFETY = 0.15
+MAX_METHOD_SPREAD = 3.0   # if highest/lowest method differ more than this, don't trust the range
 
 
 def analyze(raw):
@@ -21,8 +22,14 @@ def analyze(raw):
         agree = sum(1 for v in fv["methods"].values() if v > price)
     n_methods = len(fv["methods"]) if fv else 0
 
-    if fv is None or mos is None:
+    unreliable = bool(fv and fv["low"] > 0 and fv["high"] / fv["low"] > MAX_METHOD_SPREAD)
+    if unreliable:
+        mos = None  # a margin computed from a range this wide would mislead
+
+    if fv is None or (mos is None and not unreliable):
         verdict = "ข้อมูลไม่พอ"
+    elif unreliable:
+        verdict = "ข้อมูลไม่น่าเชื่อถือ"
     elif (n_methods >= 2 and score >= MIN_QUALITY
           and mos >= MIN_MARGIN_OF_SAFETY and agree >= n_methods - 1):
         verdict = "น่าสนใจ"
@@ -45,7 +52,8 @@ def analyze(raw):
         "bad": bad,
         "methods_above_price": agree,
         "verdict": verdict,
-        "summary": summarize(raw, fv, mos, score, good, bad, verdict, agree),
+        "summary": (unreliable_summary(raw["ticker"], fv) if unreliable
+                    else summarize(raw, fv, mos, score, good, bad, verdict, agree)),
         "data_date": raw.get("data_date"),
     }
 
@@ -71,3 +79,9 @@ def summarize(raw, fv, mos, score, good, bad, verdict, agree):
     parts.append(f". วิธีประเมิน {agree} จาก {len(fv['methods'])} วิธีให้ค่าสูงกว่าราคาตลาด")
     parts.append(". ตัวเลขนี้เป็นการประมาณ ไม่ใช่คำแนะนำซื้อขาย")
     return "".join(parts)
+
+
+def unreliable_summary(t, fv):
+    return (f"{t}: วิธีประเมินให้ค่าต่างกันมาก (${fv['low']:,.0f} ถึง ${fv['high']:,.0f}) "
+            "จึงไม่ใช้ตัดสินว่าถูกหรือแพง อาจเกิดจากข้อมูลงบผิดหน่วย บริษัทมีหุ้นหลายคลาส "
+            "หรือกำไรผันผวนมาก ควรตรวจสอบเองก่อน ตัวเลขนี้ไม่ใช่คำแนะนำซื้อขาย")

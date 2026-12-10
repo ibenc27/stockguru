@@ -168,5 +168,27 @@
    17
   ],
   "data_date": "DEMO"
+ },
+ {
+  "ticker": "DEMO9",
+  "name": "บริษัทตัวอย่าง 9 หุ้นหลายคลาส (ข้อมูลสมมติ)",
+  "sector": "Financials",
+  "price": 50,
+  "eps": 50,
+  "bvps": 25,
+  "fcf": 1000000000.0,
+  "shares": 1000000000.0,
+  "growth": 0.05,
+  "roe": 0.18,
+  "net_margin": 0.2,
+  "debt_to_equity": 0.3,
+  "hist_pes": [
+   15,
+   17,
+   18,
+   16,
+   19
+  ],
+  "data_date": "DEMO"
  }
 ]

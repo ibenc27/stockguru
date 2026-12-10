@@ -49,6 +49,26 @@ def test_verdicts_demo():
     assert v["DEMO5"] != "น่าสนใจ"      # low quality must never be flagged
     assert v["DEMO7"] == "ข้อมูลไม่พอ"
     assert "น่าสนใจ" in v.values()
+    assert v["DEMO9"] == "ข้อมูลไม่น่าเชื่อถือ"
+
+
+def _good_raw():
+    return dict(ticker="T", name="t", price=5, roe=0.2, net_margin=0.2, debt_to_equity=0.2, growth=0.1,
+                fcf=1, data_date="x")
+
+
+def test_wide_spread_is_flagged_never_opportunity():
+    import app.analysis as an
+    orig = an.fair_value_range
+    try:
+        an.fair_value_range = lambda raw: {"methods": {"a": 10, "b": 25, "c": 40}, "low": 10, "mid": 25, "high": 40}
+        a = an.analyze(_good_raw())
+        assert a["verdict"] == "ข้อมูลไม่น่าเชื่อถือ" and a["margin_of_safety"] is None
+        # 2.9x spread is still trusted (here price is far below value, quality perfect)
+        an.fair_value_range = lambda raw: {"methods": {"a": 10, "b": 20, "c": 29}, "low": 10, "mid": 20, "high": 29}
+        assert an.analyze(_good_raw())["verdict"] == "น่าสนใจ"
+    finally:
+        an.fair_value_range = orig
 
 
 if __name__ == "__main__":

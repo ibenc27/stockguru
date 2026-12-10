@@ -91,7 +91,7 @@ function card(r){
   return `<div class="card" onclick="this.classList.toggle('open')">
     <div class="row"><div><div class="tk">${esc(r.ticker)}</div><div class="nm">${esc(r.name)}</div></div>
       <span><span class="pill ${pillCls(r.verdict)}">${esc(r.verdict)}</span>${r.guru&&r.guru.risk==="สูง"?` <span class="pill bad">ข่าวเสี่ยงสูง</span>`:""}</span></div>
-    <div class="row" style="margin-top:8px"><div><span class="big ${mos>=0?'ok':'bad'}">${m}</span> <span class="nm">ส่วนต่างจากมูลค่ากลาง</span></div>
+    <div class="row" style="margin-top:8px"><div><span class="big ${mos==null?'':(mos>=0?'ok':'bad')}">${m}</span> <span class="nm">ส่วนต่างจากมูลค่ากลาง</span></div>
       <div class="nm">คุณภาพ ${r.quality_score}/100</div></div>
     ${bar(r)}
     <div class="detail">
