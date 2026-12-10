@@ -1,3 +1,20 @@
 # หุ้นที่ติดตามเอง (บรรทัดละตัว) แสดงในแท็บ "ติดตามเอง" เสมอ แม้ยังไม่ถึงแนว EMA
 AVGO
-AAPL
+SPCX
+ORCL
+CLPT
+ABBV
+RKLB
+LLY
+CEG
+JEPQ
+NEE
+PLTR
+AMZN
+UNH
+CRWD
+ARM
+ISRG
+TSM
+GEV
+TEM
