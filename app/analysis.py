@@ -1,37 +1,48 @@
-"""Combine valuation + quality into an opportunity verdict and a plain-language summary."""
+"""Combine valuation + quality into an opportunity verdict and a plain-language summary.
+
+Verdict precedence (first match wins):
+  1. fewer than 2 valuation methods      -> ข้อมูลไม่พอ         (one method is not a range)
+  2. price > 3x the highest method value -> สูตรไม่เหมาะกับหุ้นตัวนี้ (growth / turnaround names)
+  3. methods disagree by more than 3x    -> ประเมินไม่ได้: วิธีขัดแย้งกัน
+  4. otherwise the normal opportunity / expensive / quality / fair-price rules.
+Cases 1-3 never show a margin of safety and never count as an opportunity.
+"""
 from __future__ import annotations
 from .valuation import fair_value_range
 from .scoring import quality_score
 
 MIN_QUALITY = 60
 MIN_MARGIN_OF_SAFETY = 0.15
-MAX_METHOD_SPREAD = 3.0   # if highest/lowest method differ more than this, don't trust the range
+MAX_METHOD_SPREAD = 3.0      # highest/lowest method value above this = methods conflict
+MAX_PRICE_OVER_VALUE = 3.0   # price above this multiple of the highest value = formulas do not fit
+
+V_NODATA = "ข้อมูลไม่พอ"
+V_NOFIT = "สูตรไม่เหมาะกับหุ้นตัวนี้"
+V_CONFLICT = "ประเมินไม่ได้: วิธีขัดแย้งกัน"
 
 
 def analyze(raw):
     price = raw.get("price")
     fv = fair_value_range(raw)
     score, good, bad = quality_score(raw)
-
-    mos = None
-    if fv and price and fv["mid"] > 0:
-        mos = round((fv["mid"] - price) / fv["mid"], 3)
-
-    agree = 0
-    if fv and price:
-        agree = sum(1 for v in fv["methods"].values() if v > price)
     n_methods = len(fv["methods"]) if fv else 0
 
-    unreliable = bool(fv and fv["low"] > 0 and fv["high"] / fv["low"] > MAX_METHOD_SPREAD)
-    if unreliable:
-        mos = None  # a margin computed from a range this wide would mislead
+    status = None
+    if n_methods < 2 or not price:
+        status = V_NODATA
+    elif price > fv["high"] * MAX_PRICE_OVER_VALUE:
+        status = V_NOFIT
+    elif fv["low"] > 0 and fv["high"] / fv["low"] > MAX_METHOD_SPREAD:
+        status = V_CONFLICT
 
-    if fv is None or (mos is None and not unreliable):
-        verdict = "ข้อมูลไม่พอ"
-    elif unreliable:
-        verdict = "ข้อมูลไม่น่าเชื่อถือ"
-    elif (n_methods >= 2 and score >= MIN_QUALITY
-          and mos >= MIN_MARGIN_OF_SAFETY and agree >= n_methods - 1):
+    mos, agree = None, 0
+    if status is None:
+        mos = round((fv["mid"] - price) / fv["mid"], 3)
+        agree = sum(1 for v in fv["methods"].values() if v > price)
+
+    if status:
+        verdict = status
+    elif score >= MIN_QUALITY and mos >= MIN_MARGIN_OF_SAFETY and agree >= n_methods - 1:
         verdict = "น่าสนใจ"
     elif mos < -0.15:
         verdict = "แพงกว่ามูลค่า"
@@ -39,6 +50,11 @@ def analyze(raw):
         verdict = "คุณภาพไม่ถึงเกณฑ์"
     else:
         verdict = "ราคาใกล้เคียงมูลค่า"
+
+    if status:
+        summary = status_summary(raw["ticker"], status, price, fv)
+    else:
+        summary = summarize(raw, fv, mos, score, good, bad, verdict, agree)
 
     return {
         "ticker": raw["ticker"],
@@ -54,10 +70,23 @@ def analyze(raw):
         "bad": bad,
         "methods_above_price": agree,
         "verdict": verdict,
-        "summary": (unreliable_summary(raw["ticker"], fv) if unreliable
-                    else summarize(raw, fv, mos, score, good, bad, verdict, agree)),
+        "summary": summary,
         "data_date": raw.get("data_date"),
     }
+
+
+def status_summary(t, status, price, fv):
+    tail = " ตัวเลขนี้ไม่ใช่คำแนะนำซื้อขาย"
+    if status == V_NODATA:
+        return (f"{t}: ประเมินมูลค่าได้ไม่ถึง 2 วิธี (มักเกิดจากกำไรหรือกระแสเงินสดติดลบ หรือข้อมูลงบไม่ครบ) "
+                "จึงยังไม่ตัดสินว่าถูกหรือแพง" + tail)
+    if status == V_NOFIT:
+        return (f"{t}: ราคา ${price:,.0f} สูงกว่าช่วงมูลค่าที่สูตรให้ (${fv['low']:,.0f}-${fv['high']:,.0f}) เกิน 3 เท่า "
+                "สูตรนี้ออกแบบสำหรับบริษัทกำไรสม่ำเสมอ ไม่เหมาะกับหุ้นที่ราคาอิงการเติบโตในอนาคต "
+                "หรือกำลังฟื้นตัว จึงไม่ตัดสินว่าถูกหรือแพง" + tail)
+    return (f"{t}: วิธีประเมินให้ค่าต่างกันมาก (${fv['low']:,.0f} ถึง ${fv['high']:,.0f}) "
+            "จึงไม่ใช้ตัดสินว่าถูกหรือแพง อาจเกิดจากข้อมูลงบผิดหน่วย บริษัทมีหุ้นหลายคลาส "
+            "หรือกำไรผันผวนมาก ควรตรวจสอบเองก่อน" + tail)
 
 
 def summarize(raw, fv, mos, score, good, bad, verdict, agree):
@@ -81,9 +110,3 @@ def summarize(raw, fv, mos, score, good, bad, verdict, agree):
     parts.append(f". วิธีประเมิน {agree} จาก {len(fv['methods'])} วิธีให้ค่าสูงกว่าราคาตลาด")
     parts.append(". ตัวเลขนี้เป็นการประมาณ ไม่ใช่คำแนะนำซื้อขาย")
     return "".join(parts)
-
-
-def unreliable_summary(t, fv):
-    return (f"{t}: วิธีประเมินให้ค่าต่างกันมาก (${fv['low']:,.0f} ถึง ${fv['high']:,.0f}) "
-            "จึงไม่ใช้ตัดสินว่าถูกหรือแพง อาจเกิดจากข้อมูลงบผิดหน่วย บริษัทมีหุ้นหลายคลาส "
-            "หรือกำไรผันผวนมาก ควรตรวจสอบเองก่อน ตัวเลขนี้ไม่ใช่คำแนะนำซื้อขาย")

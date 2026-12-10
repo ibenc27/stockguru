@@ -63,7 +63,7 @@ const pillCls = v => v==="น่าสนใจ" ? "ok" : (v==="แพงกว�
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
 function bar(r){
-  const f=r.fair_value; if(!f||!r.price) return "";
+  const f=r.fair_value; if(!f||!r.price||r.verdict==="ข้อมูลไม่พอ") return "";
   const lo=Math.min(f.low,r.price)*0.9, hi=Math.max(f.high,r.price)*1.1, span=hi-lo;
   const p=v=>((v-lo)/span*100).toFixed(1);
   return `<div class="bar"><div class="rng" style="left:${p(f.low)}%;width:${p(f.high)-p(f.low)}%"></div><div class="dot" style="left:${p(r.price)}%"></div></div>

@@ -49,7 +49,7 @@ def test_verdicts_demo():
     assert v["DEMO5"] != "น่าสนใจ"      # low quality must never be flagged
     assert v["DEMO7"] == "ข้อมูลไม่พอ"
     assert "น่าสนใจ" in v.values()
-    assert v["DEMO9"] == "ข้อมูลไม่น่าเชื่อถือ"
+    assert v["DEMO9"] == "ประเมินไม่ได้: วิธีขัดแย้งกัน"
 
 
 def _good_raw():
@@ -63,12 +63,46 @@ def test_wide_spread_is_flagged_never_opportunity():
     try:
         an.fair_value_range = lambda raw: {"methods": {"a": 10, "b": 25, "c": 40}, "low": 10, "mid": 25, "high": 40}
         a = an.analyze(_good_raw())
-        assert a["verdict"] == "ข้อมูลไม่น่าเชื่อถือ" and a["margin_of_safety"] is None
+        assert a["verdict"] == "ประเมินไม่ได้: วิธีขัดแย้งกัน" and a["margin_of_safety"] is None
         # 2.9x spread is still trusted (here price is far below value, quality perfect)
         an.fair_value_range = lambda raw: {"methods": {"a": 10, "b": 20, "c": 29}, "low": 10, "mid": 20, "high": 29}
         assert an.analyze(_good_raw())["verdict"] == "น่าสนใจ"
     finally:
         an.fair_value_range = orig
+
+
+def _with_fv(fv, raw):
+    import app.analysis as an
+    orig = an.fair_value_range
+    an.fair_value_range = lambda r: fv
+    try:
+        return an.analyze(raw)
+    finally:
+        an.fair_value_range = orig
+
+
+def test_single_method_is_insufficient_data_not_expensive():
+    # INTC/LITE case: one method, price far above it. Must NOT be called "expensive" with a huge %.
+    a = _with_fv({"methods": {"a": 3.42}, "low": 3.42, "mid": 3.42, "high": 3.42}, dict(_good_raw(), price=54.67))
+    assert a["verdict"] == "ข้อมูลไม่พอ" and a["margin_of_safety"] is None
+
+
+def test_price_far_above_all_methods_is_not_fit():
+    # TSLA case: two methods ~$16-21, price $352
+    a = _with_fv({"methods": {"a": 16.26, "b": 21.39}, "low": 16.26, "mid": 18.8, "high": 21.39},
+                 dict(_good_raw(), price=352.86))
+    assert a["verdict"] == "สูตรไม่เหมาะกับหุ้นตัวนี้" and a["margin_of_safety"] is None
+    assert "-" not in str(a["margin_of_safety"])   # no -1774%-style number anywhere
+    # price only modestly above value is still a normal "expensive" verdict
+    b = _with_fv({"methods": {"a": 90, "b": 110}, "low": 90, "mid": 100, "high": 110}, dict(_good_raw(), price=140))
+    assert b["verdict"] == "แพงกว่ามูลค่า" and b["margin_of_safety"] == -0.4
+
+
+def test_not_fit_takes_precedence_over_conflict():
+    # CRWD case: wide spread AND price 5x the high end -> the more informative "not fit"
+    a = _with_fv({"methods": {"a": 3.94, "b": 45.52}, "low": 3.94, "mid": 24.7, "high": 45.52},
+                 dict(_good_raw(), price=241.23))
+    assert a["verdict"] == "สูตรไม่เหมาะกับหุ้นตัวนี้"
 
 
 def test_equivalent_shares_matches_price_units():
